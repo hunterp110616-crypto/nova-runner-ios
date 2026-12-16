@@ -16,7 +16,7 @@ workflows:
         script: |
           sed -i '' -E "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9]+\.[0-9]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" ios/App/App.xcodeproj/project.pbxproj
           sed -i '' -E "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9]+\.[0-9]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" ios/App/Pods/Pods.xcodeproj/project.pbxproj
-      - name: Build app with ad-hoc signature (for later re-signing)
+      - name: Build unsigned app
         script: |
           cd ios/App
           xcodebuild \
@@ -25,13 +25,28 @@ workflows:
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=YES \
-            CODE_SIGNING_REQUIRED=YES \
-            CODE_SIGN_IDENTITY="-" \
-            CODE_SIGN_STYLE=Manual \
-            DEVELOPMENT_TEAM="" \
-            PROVISIONING_PROFILE_SPECIFIER="" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
             clean build
+      - name: Fake-sign main binary and embedded frameworks with ldid
+        script: |
+          brew install ldid
+          APP_PATH="ios/App/build/Build/Products/Release-iphoneos/App.app"
+          find "$APP_PATH" -name "*.framework" | while read -r fw; do
+            name=$(basename "$fw" .framework)
+            bin="$fw/$name"
+            if [ -f "$bin" ]; then
+              echo "Signing framework: $bin"
+              ldid -S "$bin"
+            fi
+          done
+          find "$APP_PATH" -name "*.dylib" | while read -r dylib; do
+            echo "Signing dylib: $dylib"
+            ldid -S "$dylib"
+          done
+          echo "Signing main binary"
+          ldid -S "$APP_PATH/App"
       - name: Package into unsigned IPA
         script: |
           mkdir -p Payload
