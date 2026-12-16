@@ -1,0 +1,6 @@
+{
+  "appId": "com.hunterproud.novarunner",
+  "appName": "Nova Runner",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
