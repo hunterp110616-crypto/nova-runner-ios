@@ -10,6 +10,10 @@ workflows:
         script: npm install
       - name: Add iOS platform
         script: npx cap add ios
+      - name: Raise iOS deployment target to 15.0
+        script: |
+          sed -i '' "s/platform :ios, '13.0'/platform :ios, '15.0'/" ios/App/Podfile
+          sed -i '' "s/IPHONEOS_DEPLOYMENT_TARGET = 13.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" ios/App/App.xcodeproj/project.pbxproj
       - name: Sync web assets
         script: npx cap sync ios
       - name: Build unsigned app (no code signing)
