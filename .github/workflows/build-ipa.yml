@@ -38,8 +38,14 @@ jobs:
       - name: Build unsigned app
         run: |
           cd ios/App
+          if [ -d App.xcworkspace ]; then
+            PROJECT_FLAG="-workspace App.xcworkspace"
+          else
+            echo "No App.xcworkspace found (Capacitor is using Swift Package Manager) -- using App.xcodeproj directly"
+            PROJECT_FLAG="-project App.xcodeproj"
+          fi
           xcodebuild \
-            -workspace App.xcworkspace \
+            $PROJECT_FLAG \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
